@@ -58,44 +58,44 @@ jobs:
           echo "coverage=$(jq .total.lines.pct coverage/coverage-summary.json)" >> "$GITHUB_OUTPUT"
 
   docker:
-  permissions:
-    contents: read
-    packages: write
-  needs: unit
-  if: ${{ fromJSON(needs.unit.outputs.coverage) >= 80 }}
-  runs-on: ubuntu-latest
-  env:
-    GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+    permissions:
+      contents: read
+      packages: write
+    needs: unit
+    if: fromJSON(needs.unit.outputs.coverage || '0') >= 80
+    runs-on: ubuntu-latest
+    env:
+      GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    outputs:
+      image: ${{ steps.build_push.outputs.image }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Set up Docker Build
-      id: docker_login
-      uses: docker/login-action@v3
-      with:
-        registry: ghcr.io
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Build
+        id: docker_login
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Build and Push Docker Image
-      id: build_push
-      run: |
-        repo_lc=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
-        image="ghcr.io/${repo_lc}/api:${GITHUB_SHA}"
-        docker build \
-          --build-arg GH_PACKAGES_TOKEN \
-          -t "$image" \
-          app
-        docker push "$image"
-        echo "image=$image" >> "$GITHUB_OUTPUT"
-  outputs:
-    image: ${{ steps.build_push.outputs.image }}
+      - name: Build and Push Docker Image
+        id: build_push
+        run: |
+          repo_lc=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/${repo_lc}/api:${GITHUB_SHA}"
+          docker build \
+            --build-arg GH_PACKAGES_TOKEN \
+            -t "$image" \
+            app
+          docker push "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
 
   deploy:
-  needs: docker
-  environment: ${{ inputs.environment }}
-  runs-on: ubuntu-latest
-  steps:
-    - name: Print image
-      run: echo "Deploying ${{ needs.docker.outputs.image }} to ${{ inputs.environment }}"
+    needs: docker
+    environment: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print image
+        run: echo "Deploying ${{ needs.docker.outputs.image }} to ${{ inputs.environment }}"
