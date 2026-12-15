@@ -2,7 +2,7 @@
   "name": "aplicacao-aula-5",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
+  "main": "index.js",
   "scripts": {
     "start": "node src/server.js",
     "lint": "eslint src --max-warnings=0",

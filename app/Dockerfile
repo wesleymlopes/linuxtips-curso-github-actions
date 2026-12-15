@@ -7,8 +7,8 @@ RUN if [ -n "$GH_PACKAGES_TOKEN" ]; then \
   fi
 
 WORKDIR /app
-COPY package*.json ./
+COPY src/package*.json ./
 RUN  npm ci --omit=dev
-COPY . .
+COPY src/ .
 EXPOSE 3000
 CMD ["npm", "start"]
